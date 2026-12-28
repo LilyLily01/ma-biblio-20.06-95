@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="blue" data-mode="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1d4ed8">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>Ma Bibliothèque</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent: #2563eb;
+            --accent-dark: #1d4ed8;
+            --accent-soft: #eff6ff;
+            --accent-border: #bfdbfe;
+            --bg-main: #f4f7fb;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-subtle: #e2e8f0;
+        }
+        [data-theme="ocean"] { --accent: #0284c7; --accent-dark: #0369a1; --accent-soft: #f0f9ff; --accent-border: #bae6fd; }
+        [data-theme="lavender"] { --accent: #7c3aed; --accent-dark: #6d28d9; --accent-soft: #f5f3ff; --accent-border: #ddd6fe; }
+        [data-theme="sage"] { --accent: #059669; --accent-dark: #047857; --accent-soft: #ecfdf5; --accent-border: #a7f3d0; }
+        [data-theme="bordeaux"] { --accent: #be123c; --accent-dark: #9f1239; --accent-soft: #fff1f2; --accent-border: #fecdd3; }
+
+        [data-mode="dark"] {
+            --bg-main: #0b1120;
+            --bg-card: #131c31;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border-subtle: #1e293b;
+            --accent-soft: rgba(37, 99, 235, 0.16);
+            --accent-border: rgba(96, 165, 250, 0.35);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            -webkit-tap-highlight-color: transparent;
+        }
+        .card-surface { background-color: var(--bg-card); border-color: var(--border-subtle); }
+        .text-muted { color: var(--text-muted); }
+        .accent-bg { background-color: var(--accent); color: #fff; }
+        .accent-bg:hover { background-color: var(--accent-dark); }
+        .accent-soft-bg { background-color: var(--accent-soft); }
+        .accent-text { color: var(--accent); }
+        .accent-border { border-color: var(--accent-border); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="min-h-screen pb-24 md:pb-10 transition-colors duration-200">
+
+    <!-- Bannière / Header -->
+    <header class="sticky top-0 z-30 backdrop-blur-md border-b" style="background-color: var(--bg-card); border-color: var(--border-subtle);">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl accent-bg flex items-center justify-center shadow-sm shrink-0 text-lg" id="headerEmoji">📚</div>
+                <div class="min-w-0">
+                    <h1 class="font-bold text-base sm:text-lg leading-tight truncate" id="appTitleDisplay">Ma Bibliothèque</h1>
+                    <div class="flex items-center gap-2 text-[11px] text-muted">
+                        <span id="saveIndicator" class="inline-flex items-center gap-1 text-emerald-600 font-medium">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Sauvegardé
+                        </span>
+                        <span id="headerStickers" class="hidden sm:inline tracking-widest">✨ ☕ 🌙</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button type="button" onclick="toggleDarkMode()" class="p-2 rounded-xl border hover:opacity-80 transition" style="border-color: var(--border-subtle);" title="Mode jour / nuit">
+                    <i data-lucide="moon" id="modeIcon" class="w-4 h-4"></i>
+                </button>
+                <button type="button" onclick="openInstallModal()" id="installBtn" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold hover:opacity-80 transition" style="border-color: var(--border-subtle);">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i> Installer
+                </button>
+                <button type="button" onclick="openScannerModal('isbn')" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl accent-soft-bg accent-text border accent-border text-xs font-semibold hover:opacity-90 transition">
+                    <i data-lucide="scan-barcode" class="w-4 h-4"></i> Scanner ISBN
+                </button>
+                <button type="button" onclick="openBookModal()" class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl accent-bg text-xs font-semibold shadow-sm transition">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Ajouter
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Bandeau lecture seule (si ouvert via lien de partage) -->
+    <div id="guestBanner" class="hidden bg-blue-600 text-white text-center py-2 px-4 text-xs font-medium">
+        Mode lecture seule • Liste partagée avec vous. Vous pouvez cocher les livres que vous choisissez !
+    </div>
+
+    <main class="max-w-6xl mx-auto px-4 pt-4 space-y-4">
+
+        <!-- Bannière esthétique personnalisable -->
+        <section id="heroBanner" class="relative rounded-2xl overflow-hidden shadow-sm border card-surface h-28 sm:h-36 flex items-end">
+            <img id="bannerImage" src="https://placehold.co/1200x320/1e3a8a/dbeafe?text=Mon+Univers+Lecture" onerror="this.src='https://placehold.co/1200x320/1e3a8a/dbeafe?text=Lecture'" class="absolute inset-0 w-full h-full object-cover opacity-90" alt="Bannière">
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-900/30 to-transparent"></div>
+            <div class="relative z-10 p-4 w-full flex items-end justify-between text-white">
+                <div>
+                    <p class="text-xs uppercase tracking-wider text-blue-200 font-semibold" id="bannerSubtitle">Espace lecture personnel</p>
+                    <div class="flex flex-wrap items-center gap-3 mt-1 text-xs sm:text-sm font-medium">
+                        <span id="statOwned">0 livre</span>
+                        <span>•</span>
+                        <span id="statWishlist">0 envie</span>
+                        <span>•</span>
+                        <span id="statSpent">0 €</span>
+                        <span class="hidden sm:inline">•</span>
+                        <span class="hidden sm:inline" id="statReadTime">⏱ 0m lues</span>
+                    </div>
+                </div>
+                <button type="button" onclick="openThemeModal()" class="guest-hide px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 backdrop-blur-sm text-xs font-semibold flex items-center gap-1.5 transition">
+                    <i data-lucide="palette" class="w-3.5 h-3.5"></i> Style
+                </button>
+            </div>
+        </section>
+
+        <!-- Onglets principaux -->
+        <div class="space-y-2">
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="tabsBar">
+                <button type="button" onclick="switchTab('owned')" id="tab-owned" class="guest-hide px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 shrink-0 transition border" title="Voir tous les livres que vous possédez déjà">
+                    <span id="tabOwnedEmoji">📚</span> <span id="tabOwnedLabel">Ma Bibliothèque (possédés)</span>
+                    <span id="count-owned" class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-white/20">0</span>
+                </button>
+                <button type="button" onclick="switchTab('wishlist')" id="tab-wishlist" class="guest-hide px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 shrink-0 transition border" title="Voir les livres que vous souhaitez acheter ou recevoir">
+                    <span id="tabWishlistEmoji">💙</span> <span id="tabWishlistLabel">Ma Wishlist (envies)</span>
+                    <span id="count-wishlist" class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-white/20">0</span>
+                </button>
+                <button type="button" onclick="switchTab('share')" id="tab-share" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 shrink-0 transition border" title="Envoyer votre liste à votre famille et vos amis en lecture seule">
+                    <span>🔗</span> <span>Partager (famille & amis)</span>
+                </button>
+                <button type="button" onclick="exportCSV()" class="guest-hide ml-auto px-3 py-2 rounded-xl text-xs font-semibold border card-surface text-muted hover:opacity-80 flex items-center gap-1.5 shrink-0" title="Télécharger toute votre liste au format Excel / CSV">
+                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Export CSV
+                </button>
+                <button type="button" onclick="exportJSON()" class="guest-hide px-3 py-2 rounded-xl text-xs font-semibold border card-surface text-muted hover:opacity-80 flex items-center gap-1.5 shrink-0" title="Sauvegarder une copie complète (JSON)">
+                    <i data-lucide="save" class="w-3.5 h-3.5"></i> Sauvegarde
+                </button>
+                <button type="button" onclick="document.getElementById('importJsonInput').click()" class="guest-hide px-3 py-2 rounded-xl text-xs font-semibold border card-surface text-muted hover:opacity-80 flex items-center gap-1.5 shrink-0" title="Restaurer une sauvegarde JSON">
+                    <i data-lucide="upload" class="w-3.5 h-3.5"></i> Restaurer
+                </button>
+                <input id="importJsonInput" type="file" accept="application/json,.json" onchange="importJSON(event)" class="hidden">
+            </div>
+            <p id="tabDescription" class="text-[11px] text-muted px-1">
+                Retrouvez ici tous les livres que vous possédez déjà, avec votre chronomètre de lecture, le prix, la provenance et vos notes.
+            </p>
+        </div>
+
+        <!-- Barre de recherche & filtres (Bibliothèque / Wishlist) -->
+        <section id="controlsSection" class="rounded-2xl border card-surface p-3 space-y-2.5 shadow-sm">
+            <div class="flex flex-col sm:flex-row gap-2">
+                <div class="relative flex-1">
+                    <i data-lucide="search" class="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input id="searchInput" oninput="renderBooks()" type="text" placeholder="Rechercher par titre, auteur, série, thème ou code ISBN..." class="w-full pl-9 pr-9 py-2.5 rounded-xl border card-surface text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <button type="button" onclick="clearSearch()" id="clearSearchBtn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-muted hover:opacity-80" title="Effacer la recherche">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <button type="button" onclick="openScannerModal('isbn')" class="px-3.5 py-2.5 rounded-xl accent-soft-bg accent-text border accent-border text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 hover:opacity-90 transition shrink-0" title="Ouvrir l'appareil photo pour scanner un code-barres ISBN">
+                    <i data-lucide="camera" class="w-4 h-4"></i> Scanner ISBN
+                </button>
+                <select id="themeFilter" onchange="renderBooks()" class="px-3 py-2.5 rounded-xl border card-surface text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" title="Filtrer par thème ou genre">
+                    <option value="">Tous les thèmes</option>
+                </select>
+                <button type="button" onclick="toggleGroupByTheme()" id="groupBtn" class="px-3.5 py-2.5 rounded-xl border card-surface text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition shrink-0" title="Regrouper vos livres par étagères de thèmes">
+                    <i data-lucide="layers" class="w-4 h-4"></i> Classer par thème
+                </button>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted px-0.5">
+                <span id="resultsCount">Affichage de tous vos livres</span>
+                <span class="hidden sm:inline">Astuce : cliquez sur <strong>▶</strong> pour lancer le chronomètre de lecture sur un livre.</span>
+            </div>
+        </section>
+
+        <!-- Liste des livres -->
+        <section id="booksContainer" class="space-y-6"></section>
+
+        <!-- Vue Partage (lecture seule + cases à cocher) -->
+        <section id="shareContainer" class="hidden space-y-5">
+            <div class="rounded-2xl border card-surface p-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-bold text-sm">🎁 Partager avec la famille & les amis</h2>
+                    <p class="text-xs text-muted mt-0.5">Cochez les envies pour éviter les doublons, ou copiez un résumé / lien.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="copyShareText()" class="px-3 py-2 rounded-xl border card-surface text-xs font-semibold hover:opacity-80">Copier en texte</button>
+                    <button type="button" onclick="copyShareLink()" class="px-3.5 py-2 rounded-xl accent-bg text-xs font-semibold shadow-sm">Copier le lien</button>
+                </div>
+            </div>
+            <div class="space-y-2.5">
+                <h3 class="font-bold text-sm">💙 Wishlist (idées cadeaux)</h3>
+                <div id="shareWishlistGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </div>
+            <div class="space-y-2.5">
+                <h3 class="font-bold text-sm">📚 Déjà possédés (à ne pas offrir)</h3>
+                <div id="shareOwnedGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Navigation Mobile -->
+    <nav class="guest-hide md:hidden fixed bottom-0 inset-x-0 z-30 border-t card-surface px-2 py-1.5 flex items-center justify-around shadow-lg">
+        <button type="button" onclick="switchTab('owned')" class="flex flex-col items-center gap-0.5 p-1.5 text-[10px] font-semibold accent-text">
+            <i data-lucide="book-open" class="w-5 h-5"></i><span>Livres</span>
+        </button>
+        <button type="button" onclick="switchTab('wishlist')" class="flex flex-col items-center gap-0.5 p-1.5 text-[10px] font-semibold text-muted">
+            <i data-lucide="heart" class="w-5 h-5"></i><span>Envies</span>
+        </button>
+        <button type="button" onclick="openScannerModal('isbn')" class="flex flex-col items-center justify-center w-12 h-12 -mt-5 rounded-full accent-bg shadow-lg text-[10px]">
+            <i data-lucide="scan-barcode" class="w-5 h-5"></i>
+        </button>
+        <button type="button" onclick="openBookModal()" class="flex flex-col items-center gap-0.5 p-1.5 text-[10px] font-semibold text-muted">
+            <i data-lucide="plus-circle" class="w-5 h-5"></i><span>Ajouter</span>
+        </button>
+        <button type="button" onclick="openThemeModal()" class="flex flex-col items-center gap-0.5 p-1.5 text-[10px] font-semibold text-muted">
+            <i data-lucide="palette" class="w-5 h-5"></i><span>Style</span>
+        </button>
+    </nav>
+
+    <!-- Modal Ajout / Modification Livre -->
+    <div id="bookModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div class="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl border card-surface shadow-2xl">
+            <div class="sticky top-0 z-10 flex items-center justify-between px-5 py-3.5 border-b card-surface">
+                <h2 class="font-bold text-base" id="bookModalTitle">Ajouter un livre</h2>
+                <button type="button" onclick="closeBookModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="bookForm" onsubmit="saveBookForm(event)" class="p-5 space-y-4">
+                <input type="hidden" id="bookId">
+                <div class="flex flex-col sm:flex-row gap-4">
+                    <div class="flex flex-col items-center gap-2 shrink-0">
+                        <img id="coverPreview" src="https://placehold.co/150x220/dbeafe/1d4ed8?text=Couverture" onerror="this.src='https://placehold.co/150x220/dbeafe/1d4ed8?text=Livre'" class="w-28 h-40 object-cover rounded-xl border shadow-sm" alt="Couverture">
+                        <button type="button" onclick="openStudioModal()" class="w-full px-2.5 py-1.5 rounded-lg accent-soft-bg accent-text border accent-border text-[11px] font-semibold flex items-center justify-center gap-1">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Studio IA
+                        </button>
+                    </div>
+                    <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="sm:col-span-2">
+                            <label class="text-xs font-semibold text-muted">Titre *</label>
+                            <input id="fTitle" required type="text" class="w-full mt-1 px-3 py-2 rounded-xl border card-surface text-sm">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-muted">Auteur</label>
+                            <input id="fAuthor" type="text" class="w-full mt-1 px-3 py-2 rounded-xl border card-surface text-sm">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-muted">ISBN</label>
+                            <div class="flex gap-1.5 mt-1">
+                                <input id="fIsbn" type="text" class="w-full px-3 py-2 rounded-xl border card-surface text-sm" placeholder="978...">
+                                <button type="button" onclick="lookupIsbn(document.getElementById('fIsbn').value)" class="px-2.5 rounded-xl border accent-soft-bg accent-text text-xs font-semibold" title="Rechercher"><i data-lucide="search" class="w-4 h-4"></i></button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-muted">Liste</label>
+                            <select id="fListType" class="w-full mt-1 px-3 py-2 rounded-xl border card-surface text-sm">
+                                <option value="owned">Ma Bibliothèque</option>
+                                <option value="wishlist">Ma Wishlist</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-muted">Thème / Genre</label>
+                            <input id="fTheme" list="themesDatalist" type="text" class="w-full mt-1 px-3 py-2 rounded-xl border card-surface text-sm" placeholder="Dark Romance, Horreur...">
+                            <datalist id="themesDatalist">
+                                <option value="Dark Romance"><option value="New Romance"><option value="Romantasy"><option value="Romance"><option value="Horreur"><option value="Thriller"><option value="Fantasy"><option value="Young Adult"><option value="Manga">
+                            </datalist>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-xs font-semibold text-muted">URL photo de couverture</label>
+                    <input id="fCover" oninput="updateCoverPreview()" type="url" class="w-full mt-1 px-3 py-2 rounded-xl border card-surface text-sm" placeholder="https://...">
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t" style="border-color: var(--border-subtle);">
+                    <div>
+                        <label class="text-xs font-semibold text-muted">Prix (€)</label>
+                        <input id="fPrice" type="number" step="0.01" class="w-full mt-1 px-3 py-2 rounded-xl border card-surface text-sm" placeholder="14.90">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-muted">Provenance</label>
+                        <input id="fOrigin" type="text" class="w-full mt-1 px-3 py-2 rounded-xl border card-surface text-sm" placeholder="Fnac, Librairie...">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-muted">Acquisition</label>
+                        <select id="fSourceType" class="w-full mt-1 px-3 py-2 rounded-xl border card-surface text-sm">
+                            <option value="achat">Achat personnel</option>
+                            <option value="cadeau">Cadeau</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-muted">Offert par (si cadeau)</label>
+                        <input id="fGiver" type="text" class="w-full mt-1 px-3 py-2 rounded-xl border card-surface text-sm" placeholder="Prénom...">
+                    </div>
+                    <div class="col-span-2 sm:col-span-4">
+                        <label class="text-xs font-semibold text-muted">Occasion (si cadeau)</label>
+                        <input id="fOccasion" list="occasionsDatalist" type="text" class="w-full mt-1 px-3 py-2 rounded-xl border card-surface text-sm" placeholder="Anniversaire, Noël, Saint-Valentin...">
+                        <datalist id="occasionsDatalist">
+                            <option value="Anniversaire"><option value="Noël"><option value="Saint-Valentin"><option value="Fête"><option value="Réussite / Diplôme"><option value="Surprise / Sans occasion">
+                        </datalist>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t" style="border-color: var(--border-subtle);">
+                    <div class="col-span-2 sm:col-span-1">
+                        <label class="text-xs font-semibold text-muted">Série</label>
+                        <input id="fSeries" type="text" class="w-full mt-1 px-3 py-2 rounded-xl border card-surface text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-muted">Tome n°</label>
+                        <input id="fVolume" type="text" class="w-full mt-1 px-3 py-2 rounded-xl border card-surface text-sm" placeholder="1">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-muted">Nb chapitres</label>
+                        <input id="fChapters" type="number" class="w-full mt-1 px-3 py-2 rounded-xl border card-surface text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-muted">Type de fin</label>
+                        <select id="fEnding" class="w-full mt-1 px-3 py-2 rounded-xl border card-surface text-sm">
+                            <option value="">—</option>
+                            <option value="Fin heureuse">Fin heureuse</option>
+                            <option value="Fin tragique">Fin tragique</option>
+                            <option value="Fin ouverte">Fin ouverte</option>
+                            <option value="Cliffhanger">Cliffhanger</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="text-xs font-semibold text-muted">Note (1 à 5)</label>
+                        <select id="fRating" class="w-full mt-1 px-3 py-2 rounded-xl border card-surface text-sm">
+                            <option value="0">Non noté</option>
+                            <option value="5">★★★★★ (5/5)</option>
+                            <option value="4">★★★★ (4/5)</option>
+                            <option value="3">★★★ (3/5)</option>
+                            <option value="2">★★ (2/5)</option>
+                            <option value="1">★ (1/5)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-muted">Suite / Tome suivant ?</label>
+                        <select id="fHasSequel" class="w-full mt-1 px-3 py-2 rounded-xl border card-surface text-sm">
+                            <option value="non">Non / Tome unique</option>
+                            <option value="oui">Oui, suite disponible</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-muted">Playlist QR Code (lien)</label>
+                        <div class="flex gap-1.5 mt-1">
+                            <input id="fPlaylist" type="url" class="w-full px-3 py-2 rounded-xl border card-surface text-sm" placeholder="Spotify / YouTube...">
+                            <button type="button" onclick="openScannerModal('qr')" class="px-2.5 rounded-xl border accent-soft-bg accent-text text-xs font-semibold shrink-0" title="Scanner le QR code de la playlist"><i data-lucide="camera" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-xs font-semibold text-muted">Personnages principaux</label>
+                        <textarea id="fCharacters" rows="2" class="w-full mt-1 px-3 py-2 rounded-xl border card-surface text-sm"></textarea>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-muted">Résumé / Avis & Notes</label>
+                        <textarea id="fNotes" rows="2" class="w-full mt-1 px-3 py-2 rounded-xl border card-surface text-sm"></textarea>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3 border-t" style="border-color: var(--border-subtle);">
+                    <button type="button" onclick="closeBookModal()" class="px-4 py-2 rounded-xl border text-xs font-semibold">Annuler</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl accent-bg text-xs font-semibold shadow-sm">Enregistrer le livre</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Scanner ISBN / QR Code -->
+    <div id="scannerModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md rounded-2xl border card-surface overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between px-4 py-3 border-b" style="border-color: var(--border-subtle);">
+                <h2 id="scannerTitle" class="font-bold text-sm flex items-center gap-2"><i data-lucide="scan-barcode" class="w-4 h-4 accent-text"></i> Scanner un code ISBN</h2>
+                <button type="button" onclick="closeScannerModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="p-4 space-y-3">
+                <div id="qrReader" class="w-full rounded-xl overflow-hidden bg-slate-900 min-h-[220px]"></div>
+                <p id="scannerStatus" class="text-xs text-center text-muted">Placez le code devant la caméra.</p>
+                <div class="flex flex-col gap-2">
+                    <button type="button" onclick="startLiveCamera()" class="w-full py-2.5 rounded-xl accent-bg text-xs font-semibold flex items-center justify-center gap-2 shadow-sm hover:opacity-90 transition">
+                        <i data-lucide="video" class="w-4 h-4"></i> Relancer la caméra en direct
+                    </button>
+                    <button type="button" onclick="document.getElementById('barcodeFileInput').click()" class="w-full py-2.5 rounded-xl accent-soft-bg accent-text border accent-border text-xs font-semibold flex items-center justify-center gap-2 hover:opacity-90 transition">
+                        <i data-lucide="camera" class="w-4 h-4"></i> Prendre une photo du code
+                    </button>
+                    <input id="barcodeFileInput" type="file" accept="image/*" capture="environment" onchange="scanBarcodeFromFile(event)" class="hidden">
+                    <button type="button" onclick="document.getElementById('barcodeGalleryInput').click()" class="w-full py-2 rounded-xl border card-surface text-xs font-medium flex items-center justify-center gap-2 hover:opacity-80 transition">
+                        <i data-lucide="image" class="w-3.5 h-3.5"></i> Choisir une photo dans la galerie
+                    </button>
+                    <input id="barcodeGalleryInput" type="file" accept="image/*" onchange="scanBarcodeFromFile(event)" class="hidden">
+                    <p class="text-[10px] text-center text-muted leading-tight">
+                        Astuce : dans un aperçu intégré ou en fichier local, la caméra vidéo peut être bloquée. Ouvrez l'URL HTTPS dans Chrome pour un scan direct fiable.
+                    </p>
+                    <div id="manualIsbnRow" class="flex gap-2">
+                        <input id="manualIsbnInput" type="text" placeholder="Ou saisir l'ISBN (ex: 978...)" class="flex-1 px-3 py-2 rounded-xl border card-surface text-xs">
+                        <button type="button" onclick="handleManualIsbn()" class="px-3.5 py-2 rounded-xl accent-bg text-xs font-semibold">OK</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Studio Couverture IA (gratuit) -->
+    <div id="studioModal" class="hidden fixed inset-0 z-[60] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md rounded-2xl border card-surface overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between px-4 py-3 border-b" style="border-color: var(--border-subtle);">
+                <h2 class="font-bold text-sm flex items-center gap-2"><i data-lucide="sparkles" class="w-4 h-4 accent-text"></i> Studio Couverture IA (Gratuit)</h2>
+                <button type="button" onclick="document.getElementById('studioModal').classList.add('hidden')" class="p-1.5 rounded-lg"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="p-4 space-y-3">
+                <div class="flex justify-center">
+                    <img id="studioPreview" src="https://placehold.co/200x300/dbeafe/1d4ed8?text=Studio+IA" class="w-40 h-56 object-cover rounded-xl border shadow-md transition-all" alt="Studio">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-muted">Ambiance pour génération IA (Pollinations)</label>
+                    <input id="studioPrompt" type="text" class="w-full mt-1 px-3 py-2 rounded-xl border card-surface text-xs" placeholder="Ex: Aesthetic blue night sky, dark romance castle...">
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="applyStudioFilter('none')" class="px-2.5 py-1 rounded-lg border text-[11px] font-medium">Original</button>
+                    <button type="button" onclick="applyStudioFilter('contrast(1.15) saturate(1.25)')" class="px-2.5 py-1 rounded-lg border text-[11px] font-medium">Intense</button>
+                    <button type="button" onclick="applyStudioFilter('sepia(0.4) contrast(1.05)')" class="px-2.5 py-1 rounded-lg border text-[11px] font-medium">Vintage</button>
+                    <button type="button" onclick="applyStudioFilter('grayscale(1) contrast(1.2)')" class="px-2.5 py-1 rounded-lg border text-[11px] font-medium">Noir & Blanc</button>
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="generateAiCover()" class="flex-1 py-2 rounded-xl accent-soft-bg accent-text border accent-border text-xs font-semibold">✨ Générer via IA</button>
+                    <button type="button" onclick="applyStudioToBook()" class="flex-1 py-2 rounded-xl accent-bg text-xs font-semibold">Appliquer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Personnalisation / Style -->
+    <div id="themeModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md rounded-2xl border card-surface shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between px-4 py-3 border-b" style="border-color: var(--border-subtle);">
+                <h2 class="font-bold text-sm">🎨 Personnaliser mon univers</h2>
+                <button type="button" onclick="document.getElementById('themeModal').classList.add('hidden')" class="p-1.5 rounded-lg"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="p-4 space-y-3 text-xs">
+                <div>
+                    <label class="font-semibold text-muted">Palette de couleurs</label>
+                    <div class="grid grid-cols-5 gap-2 mt-1.5">
+                        <button type="button" onclick="setPalette('blue')" class="h-8 rounded-lg bg-blue-600 ring-2 ring-offset-1 ring-blue-300" title="Bleu"></button>
+                        <button type="button" onclick="setPalette('ocean')" class="h-8 rounded-lg bg-sky-600" title="Océan"></button>
+                        <button type="button" onclick="setPalette('lavender')" class="h-8 rounded-lg bg-violet-600" title="Lavande"></button>
+                        <button type="button" onclick="setPalette('sage')" class="h-8 rounded-lg bg-emerald-600" title="Sauge"></button>
+                        <button type="button" onclick="setPalette('bordeaux')" class="h-8 rounded-lg bg-rose-700" title="Bordeaux"></button>
+                    </div>
+                </div>
+                <div>
+                    <label class="font-semibold text-muted">Titre de ma bibliothèque</label>
+                    <input id="prefTitle" type="text" class="w-full mt-1 px-3 py-2 rounded-xl border card-surface">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="font-semibold text-muted">Emoji Bibliothèque</label>
+                        <input id="prefOwnedEmoji" type="text" class="w-full mt-1 px-3 py-2 rounded-xl border card-surface">
+                    </div>
+                    <div>
+                        <label class="font-semibold text-muted">Emoji Wishlist</label>
+                        <input id="prefWishEmoji" type="text" class="w-full mt-1 px-3 py-2 rounded-xl border card-surface">
+                    </div>
+                </div>
+                <div>
+                    <label class="font-semibold text-muted">Stickers en-tête</label>
+                    <input id="prefStickers" type="text" class="w-full mt-1 px-3 py-2 rounded-xl border card-surface" placeholder="✨ ☕ 🌙 🦋">
+                </div>
+                <div>
+                    <label class="font-semibold text-muted">Image de bannière (URL)</label>
+                    <input id="prefBanner" type="url" class="w-full mt-1 px-3 py-2 rounded-xl border card-surface" placeholder="https://...">
+                </div>
+                <button type="button" onclick="savePrefsFromModal()" class="w-full py-2.5 rounded-xl accent-bg font-semibold">Sauvegarder mon style</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Installation PWA -->
+    <div id="installModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-sm rounded-2xl border card-surface p-5 space-y-3 shadow-2xl">
+            <h2 class="font-bold text-base">📲 Installer Ma Bibliothèque</h2>
+            <p class="text-xs text-muted leading-relaxed">
+                <strong>Sur iPhone / iPad (Safari) :</strong> appuyez sur l'icône <em>Partager</em> puis sur <em>« Sur l'écran d'accueil »</em>.<br><br>
+                <strong>Sur Android / Chrome :</strong> ouvrez le menu (⋮) puis appuyez sur <em>« Installer l'application »</em>.
+            </p>
+            <button type="button" onclick="document.getElementById('installModal').classList.add('hidden')" class="w-full py-2 rounded-xl accent-bg text-xs font-semibold">Compris !</button>
+        </div>
+    </div>
+
+    <!-- Toast notification -->
+    <div id="toast" class="hidden fixed top-16 right-4 z-[70] px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-lg"></div>
+
+    <script>
+        const STORAGE_KEY = 'ma_biblio_books_v2';
+        const PREFS_KEY = 'ma_biblio_prefs_v2';
+        const CHECKED_KEY = 'ma_biblio_guest_checked_v1';
+        const PLAYLIST_STORAGE_KEY = 'ma_biblio_playlists_v1';
+
+        let books = [];
+        let prefs = {
+            theme: 'blue',
+            mode: 'light',
+            title: 'Ma Bibliothèque',
+            ownedEmoji: '📚',
+            wishEmoji: '💙',
+            stickers: '✨ ☕ 🌙 🦋',
+            banner: 'https://placehold.co/1200x320/1e3a8a/dbeafe?text=Mon+Univers+Lecture'
+        };
+        let activeTab = 'owned';
+        let groupByTheme = false;
+        let isGuestMode = false;
+        let guestChecked = {};
+        let html5QrCode = null;
+        let scanMode = 'isbn';
+        let activeTimer = { bookId: null, startedAt: null, intervalId: null };
+        let studioFilter = 'none';
+        let deferredPrompt = null;
+
+        const sampleBooks = [
+            {
+                id: 'demo1', listType: 'owned', title: 'Captive', author: 'Sarah Rivens',
+                theme: 'Dark Romance', isbn: '9782384260003', price: 16.90, origin: 'Fnac',
+                sourceType: 'achat', giver: '', series: 'Captive', volume: '1', chapters: '48',
+                ending: 'Cliffhanger', rating: 5, hasSequel: 'oui', playlist: '',
+                characters: 'Ella, Asher', notes: 'Addictif du début à la fin !',
+                cover: 'https://placehold.co/180x270/1e3a8a/ffffff?text=Captive+1',
+                readingSeconds: 3600
+            },
+            {
+                id: 'demo2', listType: 'wishlist', title: 'Fourth Wing', author: 'Rebecca Yarros',
+                theme: 'Romantasy', isbn: '9782380352443', price: 19.95, origin: 'Librairie',
+                sourceType: 'achat', giver: '', series: 'The Empyrean', volume: '1', chapters: '39',
+                ending: 'Cliffhanger', rating: 0, hasSequel: 'oui', playlist: '',
+                characters: 'Violet, Xaden', notes: 'Très envie de le lire !',
+                cover: 'https://placehold.co/180x270/0f172a/bfdbfe?text=Fourth+Wing',
+                readingSeconds: 0
+            }
+        ];
+
+        function refreshIcons() {
+            try {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                    window.lucide.createIcons();
+                }
+            } catch (e) {}
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            if (!t) return;
+            t.textContent = msg;
+            t.classList.remove('hidden');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 2800);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+        }
+
+        function formatReadingSeconds(sec) {
+            const s = Math.max(0, Math.floor(sec || 0));
+            const h = Math.floor(s / 3600);
+            const m = Math.floor((s % 3600) / 60);
+            const r = s % 60;
+            if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
+            if (m > 0) return `${m}m ${String(r).padStart(2, '0')}s`;
+            return `${r}s`;
+        }
+
+        function flashSaved() {
+            const el = document.getElementById('saveIndicator');
+            if (!el) return;
+            el.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Sauvegardé';
+        }
+
+        function saveBooks() {
+            if (isGuestMode) return;
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
+                flashSaved();
+            } catch (e) {}
+            updateStats();
+            updateThemeFilterOptions();
+        }
+
+        function savePlaylistBackup(key, url) {
+            try {
+                const map = JSON.parse(localStorage.getItem(PLAYLIST_STORAGE_KEY) || '{}');
+                map[key || 'default'] = url;
+                localStorage.setItem(PLAYLIST_STORAGE_KEY, JSON.stringify(map));
+            } catch (e) {}
+        }
+
+        function savePrefs() {
+            try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {}
+            applyPrefs();
+        }
+
+        function applyPrefs() {
+            document.documentElement.setAttribute('data-theme', prefs.theme || 'blue');
+            document.documentElement.setAttribute('data-mode', prefs.mode || 'light');
+            const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            setText('appTitleDisplay', prefs.title || 'Ma Bibliothèque');
+            setText('headerEmoji', prefs.ownedEmoji || '📚');
+            setText('tabOwnedEmoji', prefs.ownedEmoji || '📚');
+            setText('tabWishlistEmoji', prefs.wishEmoji || '💙');
+            setText('headerStickers', prefs.stickers || '');
+            const bannerImg = document.getElementById('bannerImage');
+            if (bannerImg && prefs.banner) bannerImg.src = prefs.banner;
+            const icon = document.getElementById('modeIcon');
+            if (icon) icon.setAttribute('data-lucide', prefs.mode === 'dark' ? 'sun' : 'moon');
+            refreshIcons();
+        }
+
+        function toggleDarkMode() {
+            prefs.mode = prefs.mode === 'dark' ? 'light' : 'dark';
+            savePrefs();
+        }
+
+        function setPalette(name) {
+            prefs.theme = name;
+            savePrefs();
+        }
+
+        function openThemeModal() {
+            document.getElementById('prefTitle').value = prefs.title;
+            document.getElementById('prefOwnedEmoji').value = prefs.ownedEmoji;
+            document.getElementById('prefWishEmoji').value = prefs.wishEmoji;
+            document.getElementById('prefStickers').value = prefs.stickers;
+            document.getElementById('prefBanner').value = prefs.banner;
+            document.getElementById('themeModal').classList.remove('hidden');
+        }
+
+        function savePrefsFromModal() {
+            prefs.title = document.getElementById('prefTitle').value.trim() || 'Ma Bibliothèque';
+            prefs.ownedEmoji = document.getElementById('prefOwnedEmoji').value.trim() || '📚';
+            prefs.wishEmoji = document.getElementById('prefWishEmoji').value.trim() || '💙';
+            prefs.stickers = document.getElementById('prefStickers').value.trim();
+            prefs.banner = document.getElementById('prefBanner').value.trim() || prefs.banner;
+            savePrefs();
+            document.getElementById('themeModal').classList.add('hidden');
+            showToast('Style sauvegardé !');
+        }
+
+        function updateStats() {
+            const owned = books.filter(b => b.listType !== 'wishlist');
+            const wish = books.filter(b => b.listType === 'wishlist');
+            const spent = owned.reduce((acc, b) => acc + (b.sourceType === 'cadeau' ? 0 : (Number(b.price) || 0)), 0);
+            const totalSec = books.reduce((acc, b) => acc + (Number(b.readingSeconds) || 0), 0);
+            const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+            setText('statOwned', `${owned.length} livre${owned.length > 1 ? 's' : ''}`);
+            setText('statWishlist', `${wish.length} envie${wish.length > 1 ? 's' : ''}`);
+            setText('statSpent', `${spent.toFixed(2).replace('.', ',')} €`);
+            setText('statReadTime', `⏱ ${formatReadingSeconds(totalSec)} lues`);
+            setText('count-owned', owned.length);
+            setText('count-wishlist', wish.length);
+        }
+
+        function updateThemeFilterOptions() {
+            const select = document.getElementById('themeFilter');
+            if (!select) return;
+            const current = select.value;
+            const themes = [...new Set(books.map(b => (b.theme || '').trim()).filter(Boolean))].sort();
+            select.innerHTML = `<option value="">Tous les thèmes</option>` + themes.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+            select.value = current;
+        }
+
+        function switchTab(tab) {
+            activeTab = tab;
+            ['owned', 'wishlist', 'share'].forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                if (!btn) return;
+                if (t === tab) {
+                    btn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 shrink-0 transition border accent-bg border-transparent shadow-sm';
+                } else {
+                    btn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 shrink-0 transition border card-surface text-muted hover:opacity-80';
+                }
+            });
+            const desc = document.getElementById('tabDescription');
+            if (desc) {
+                if (tab === 'owned') desc.textContent = 'Retrouvez ici tous les livres que vous possédez déjà, avec votre chronomètre de lecture, le prix, la provenance et vos notes.';
+                else if (tab === 'wishlist') desc.textContent = 'Notez ici les livres que vous désirez acheter ou recevoir. Cliquez sur « J\'ai ! » dès que vous en possédez un.';
+                else desc.textContent = 'Partagez cette vue claire (couverture, titre, auteur, tome) avec vos proches. Ils peuvent cocher les idées cadeaux sans rien modifier.';
+            }
+            const isShare = tab === 'share';
+            document.getElementById('controlsSection')?.classList.toggle('hidden', isShare);
+            document.getElementById('booksContainer')?.classList.toggle('hidden', isShare);
+            document.getElementById('shareContainer')?.classList.toggle('hidden', !isShare);
+            if (isShare) renderShareView();
+            else renderBooks();
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('searchInput');
+            if (input) input.value = '';
+            renderBooks();
+        }
+
+        function toggleGroupByTheme() {
+            groupByTheme = !groupByTheme;
+            document.getElementById('groupBtn')?.classList.toggle('accent-bg', groupByTheme);
+            renderBooks();
+        }
+
+        function stopActiveTimer(shouldRender = true) {
+            if (!activeTimer.bookId) return;
+            const elapsed = Math.floor((Date.now() - activeTimer.startedAt) / 1000);
+            const target = books.find(x => x.id === activeTimer.bookId);
+            if (target && elapsed > 0) {
+                target.readingSeconds = (Number(target.readingSeconds) || 0) + elapsed;
+                saveBooks();
+                showToast(`+${formatReadingSeconds(elapsed)} ajoutées à « ${target.title} »`);
+            }
+            if (activeTimer.intervalId) clearInterval(activeTimer.intervalId);
+            activeTimer = { bookId: null, startedAt: null, intervalId: null };
+            if (shouldRender) renderBooks();
+        }
+
+        function toggleReadingTimer(bookId) {
+            if (activeTimer.bookId === bookId) {
+                stopActiveTimer(true);
+                return;
+            }
+            if (activeTimer.bookId) stopActiveTimer(false);
+            activeTimer.bookId = bookId;
+            activeTimer.startedAt = Date.now();
+            activeTimer.intervalId = setInterval(() => {
+                const target = books.find(x => x.id === bookId);
+                if (!target) return;
+                const elapsed = Math.floor((Date.now() - activeTimer.startedAt) / 1000);
+                const label = document.querySelector(`[data-timer-label="${bookId}"]`);
+                if (label) label.textContent = formatReadingSeconds((Number(target.readingSeconds) || 0) + elapsed);
+            }, 1000);
+            renderBooks();
+            showToast('Chrono de lecture démarré !');
+        }
+
+        function renderBookCard(b) {
+            const cover = b.cover || `https://placehold.co/180x270/dbeafe/1d4ed8?text=${encodeURIComponent(b.title || 'Livre')}`;
+            const isGift = b.sourceType === 'cadeau';
+            const giftLabel = [b.giver || 'Cadeau', b.occasion].filter(Boolean).join(' • ');
+            const isTimerActive = activeTimer.bookId === b.id;
+            const liveExtra = isTimerActive ? Math.floor((Date.now() - activeTimer.startedAt) / 1000) : 0;
+            const totalSeconds = (Number(b.readingSeconds) || 0) + liveExtra;
+
+            return `
+            <article class="rounded-2xl border card-surface shadow-sm overflow-hidden flex flex-col hover:shadow-md transition">
+                <div class="p-3.5 flex gap-3.5 flex-1">
+                    <img src="${escapeHtml(cover)}" onerror="this.src='https://placehold.co/180x270/dbeafe/1d4ed8?text=Livre'" class="w-20 h-28 object-cover rounded-xl border shrink-0 shadow-sm" alt="${escapeHtml(b.title)}">
+                    <div class="min-w-0 flex-1 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-start justify-between gap-1">
+                                <h3 class="font-bold text-sm leading-snug line-clamp-2">${escapeHtml(b.title)}</h3>
+                                ${b.rating > 0 ? `<span class="text-[11px] font-bold text-amber-500 shrink-0">★ ${b.rating}</span>` : ''}
+                            </div>
+                            <p class="text-xs text-muted truncate mt-0.5">${escapeHtml(b.author || 'Auteur inconnu')}</p>
+                            <div class="flex flex-wrap gap-1 mt-2">
+                                ${b.theme ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold accent-soft-bg accent-text">${escapeHtml(b.theme)}</span>` : ''}
+                                ${isGift ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-700">🎁 ${escapeHtml(giftLabel)}</span>` : (b.price ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700">${Number(b.price).toFixed(2)} €</span>` : '')}
+                                ${b.hasSequel === 'oui' ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-100 text-indigo-700">Suite dispo</span>` : ''}
+                                ${b.playlist ? `<a href="${escapeHtml(b.playlist)}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700 hover:opacity-80">🎵 Playlist</a>` : ''}
+                            </div>
+                        </div>
+                        <div class="text-[10px] text-muted mt-2 truncate">
+                            ${b.origin ? `<span>${escapeHtml(b.origin)}</span>` : ''}
+                            ${b.chapters ? `<span>• ${escapeHtml(b.chapters)} ch.</span>` : ''}
+                        </div>
+                    </div>
+                </div>
+                <div class="px-3.5 py-2 border-t flex items-center justify-between gap-2 mt-auto" style="border-color: var(--border-subtle);">
+                    <div class="text-[10px] text-muted truncate">
+                        ${b.series ? `<span>${escapeHtml(b.series)}${b.volume ? ' #' + escapeHtml(b.volume) : ''}</span>` : (b.ending ? `<span>${escapeHtml(b.ending)}</span>` : '')}
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="toggleReadingTimer('${b.id}')" class="px-2 py-1 rounded-lg text-[10px] font-semibold flex items-center gap-1 transition ${isTimerActive ? 'bg-blue-600 text-white animate-pulse' : 'accent-soft-bg accent-text border accent-border hover:opacity-80'}" title="Chronomètre de lecture">
+                            <span>${isTimerActive ? '⏸' : '▶'}</span>
+                            <span data-timer-label="${b.id}">${formatReadingSeconds(totalSeconds)}</span>
+                        </button>
+                        ${b.listType === 'wishlist' ? `<button type="button" onclick="moveToOwned('${b.id}')" class="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-semibold">J'ai !</button>` : ''}
+                        <button type="button" onclick="openBookModal('${b.id}')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-muted" title="Modifier"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                        <button type="button" onclick="deleteBook('${b.id}')" class="p-1.5 rounded-lg hover:bg-rose-50 text-rose-500" title="Supprimer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                </div>
+            </article>`;
+        }
+
+        function renderBooks() {
+            const rawQ = (document.getElementById('searchInput')?.value || '').trim();
+            const q = rawQ.toLowerCase();
+            const clearBtn = document.getElementById('clearSearchBtn');
+            if (clearBtn) clearBtn.classList.toggle('hidden', !rawQ);
+
+            const tf = document.getElementById('themeFilter')?.value || '';
+            const list = books.filter(b => {
+                if ((b.listType || 'owned') !== activeTab) return false;
+                if (tf && b.theme !== tf) return false;
+                if (q) {
+                    const hay = `${b.title} ${b.author} ${b.series} ${b.isbn} ${b.theme}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            const resultsEl = document.getElementById('resultsCount');
+            if (resultsEl) {
+                resultsEl.textContent = `${list.length} livre${list.length > 1 ? 's' : ''} affiché${list.length > 1 ? 's' : ''}${rawQ ? ` pour « ${rawQ} »` : ''}${tf ? ` dans ${tf}` : ''}`;
+            }
+
+            const container = document.getElementById('booksContainer');
+            if (!container) return;
+            if (!list.length) {
+                container.innerHTML = `<div class="rounded-2xl border border-dashed card-surface p-10 text-center text-muted">
+                    <p class="text-sm font-semibold">Aucun livre trouvé ici.</p>
+                    <p class="text-xs mt-1">Ajoutez un livre ou scannez un code-barres ISBN pour commencer !</p>
+                </div>`;
+                return;
+            }
+
+            if (groupByTheme) {
+                const groups = {};
+                list.forEach(b => {
+                    const k = (b.theme || 'Sans thème').trim();
+                    if (!groups[k]) groups[k] = [];
+                    groups[k].push(b);
+                });
+                container.innerHTML = Object.keys(groups).sort().map(g => `
+                    <div class="space-y-3">
+                        <h2 class="font-bold text-sm flex items-center gap-2">🏷️ ${escapeHtml(g)} <span class="text-xs font-normal text-muted">(${groups[g].length})</span></h2>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${groups[g].map(renderBookCard).join('')}</div>
+                    </div>`).join('');
+            } else {
+                container.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${list.map(renderBookCard).join('')}</div>`;
+            }
+            refreshIcons();
+        }
+
+        function toggleGuestCheck(id) {
+            guestChecked[id] = !guestChecked[id];
+            try { localStorage.setItem(CHECKED_KEY, JSON.stringify(guestChecked)); } catch (e) {}
+            renderShareView();
+        }
+
+        function renderShareView() {
+            const wish = books.filter(b => b.listType === 'wishlist');
+            const owned = books.filter(b => b.listType !== 'wishlist');
+            document.getElementById('shareWishlistGrid').innerHTML = wish.length ? wish.map(b => {
+                const checked = !!guestChecked[b.id];
+                const cover = b.cover || `https://placehold.co/120x180/dbeafe/1d4ed8?text=${encodeURIComponent(b.title || 'Livre')}`;
+                return `<div onclick="toggleGuestCheck('${b.id}')" class="cursor-pointer rounded-2xl border card-surface p-3 flex items-center gap-3 transition ${checked ? 'opacity-70 ring-2 ring-emerald-400' : 'hover:shadow-sm'}">
+                    <input type="checkbox" ${checked ? 'checked' : ''} class="w-4 h-4 accent-emerald-600 shrink-0 pointer-events-none">
+                    <img src="${escapeHtml(cover)}" class="w-12 h-16 object-cover rounded-lg border shrink-0" alt="">
+                    <div class="min-w-0 flex-1">
+                        <p class="font-bold text-sm truncate ${checked ? 'line-through' : ''}">${escapeHtml(b.title)}</p>
+                        <p class="text-xs text-muted truncate">${escapeHtml(b.author || 'Auteur inconnu')}</p>
+                        ${b.volume ? `<p class="text-[11px] accent-text font-semibold">Tome ${escapeHtml(b.volume)}</p>` : ''}
+                    </div>
+                    ${checked ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Choisi</span>' : ''}
+                </div>`;
+            }).join('') : '<p class="text-xs text-muted">Aucune envie pour le moment.</p>';
+
+            document.getElementById('shareOwnedGrid').innerHTML = owned.length ? owned.map(b => {
+                const cover = b.cover || `https://placehold.co/120x180/dbeafe/1d4ed8?text=${encodeURIComponent(b.title || 'Livre')}`;
+                return `<div class="rounded-2xl border card-surface p-3 flex items-center gap-3">
+                    <img src="${escapeHtml(cover)}" class="w-12 h-16 object-cover rounded-lg border shrink-0" alt="">
+                    <div class="min-w-0 flex-1">
+                        <p class="font-bold text-sm truncate">${escapeHtml(b.title)}</p>
+                        <p class="text-xs text-muted truncate">${escapeHtml(b.author || 'Auteur inconnu')}</p>
+                        ${b.volume ? `<p class="text-[11px] text-muted font-medium">Tome ${escapeHtml(b.volume)}</p>` : ''}
+                    </div>
+                </div>`;
+            }).join('') : '<p class="text-xs text-muted">Aucun livre possédé pour le moment.</p>';
+        }
+
+        function copyTextFallback(text, msg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); showToast(msg); } catch (e) {}
+            ta.remove();
+        }
+
+        function copyShareText() {
+            const wish = books.filter(b => b.listType === 'wishlist').map(b => `• ${b.title}${b.volume ? ' (Tome ' + b.volume + ')' : ''} — ${b.author || ''}`).join('\n');
+            const owned = books.filter(b => b.listType !== 'wishlist').map(b => `• ${b.title}${b.volume ? ' (Tome ' + b.volume + ')' : ''} — ${b.author || ''}`).join('\n');
+            const txt = `🎁 IDÉES CADEAUX / À ACHETER :\n${wish || '(aucun)'}\n\n📚 LIVRES QUE J'AI DÉJÀ :\n${owned || '(aucun)'}`;
+            copyTextFallback(txt, 'Liste copiée en texte !');
+        }
+
+        function copyShareLink() {
+            const payload = books.map(b => ({ id: b.id, listType: b.listType, title: b.title, author: b.author, volume: b.volume, cover: b.cover }));
+            const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+            const url = `${location.origin}${location.pathname}#share=${encoded}`;
+            copyTextFallback(url, 'Lien de partage copié !');
+        }
+
+        function moveToOwned(id) {
+            const b = books.find(x => x.id === id);
+            if (!b) return;
+            b.listType = 'owned';
+            saveBooks();
+            renderBooks();
+            showToast(`« ${b.title} » déplacé dans Ma Bibliothèque !`);
+        }
+
+        function deleteBook(id) {
+            if (activeTimer.bookId === id) stopActiveTimer(false);
+            books = books.filter(x => x.id !== id);
+            saveBooks();
+            renderBooks();
+            showToast('Livre supprimé.');
+        }
+
+        function openBookModal(id = null) {
+            document.getElementById('bookForm').reset();
+            const b = id ? books.find(x => x.id === id) : null;
+            document.getElementById('bookModalTitle').textContent = b ? 'Modifier le livre' : 'Ajouter un livre';
+            document.getElementById('bookId').value = b ? b.id : '';
+            document.getElementById('fTitle').value = b ? b.title : '';
+            document.getElementById('fAuthor').value = b ? b.author : '';
+            document.getElementById('fIsbn').value = b ? b.isbn : '';
+            document.getElementById('fListType').value = b ? b.listType : (activeTab === 'wishlist' ? 'wishlist' : 'owned');
+            document.getElementById('fTheme').value = b ? b.theme : '';
+            document.getElementById('fCover').value = b ? b.cover : '';
+            document.getElementById('fPrice').value = b ? b.price : '';
+            document.getElementById('fOrigin').value = b ? b.origin : '';
+            document.getElementById('fSourceType').value = b ? b.sourceType : 'achat';
+            document.getElementById('fGiver').value = b ? b.giver : '';
+            document.getElementById('fOccasion').value = b ? (b.occasion || '') : '';
+            document.getElementById('fSeries').value = b ? b.series : '';
+            document.getElementById('fVolume').value = b ? b.volume : '';
+            document.getElementById('fChapters').value = b ? b.chapters : '';
+            document.getElementById('fEnding').value = b ? b.ending : '';
+            document.getElementById('fRating').value = b ? (b.rating || 0) : 0;
+            document.getElementById('fHasSequel').value = b ? (b.hasSequel || 'non') : 'non';
+            document.getElementById('fPlaylist').value = b ? b.playlist : '';
+            document.getElementById('fCharacters').value = b ? b.characters : '';
+            document.getElementById('fNotes').value = b ? b.notes : '';
+            updateCoverPreview();
+            document.getElementById('bookModal').classList.remove('hidden');
+            refreshIcons();
+        }
+
+        function closeBookModal() {
+            document.getElementById('bookModal').classList.add('hidden');
+        }
+
+        function updateCoverPreview() {
+            const url = document.getElementById('fCover').value.trim();
+            document.getElementById('coverPreview').src = url || 'https://placehold.co/150x220/dbeafe/1d4ed8?text=Couverture';
+        }
+
+        function saveBookForm(e) {
+            e.preventDefault();
+            const id = document.getElementById('bookId').value;
+            const existing = id ? books.find(x => x.id === id) : null;
+            const playlistVal = document.getElementById('fPlaylist').value.trim();
+            const isbnVal = document.getElementById('fIsbn').value.trim();
+            const titleVal = document.getElementById('fTitle').value.trim();
+            const data = {
+                id: id || ('b_' + Date.now()),
+                title: titleVal,
+                author: document.getElementById('fAuthor').value.trim(),
+                isbn: isbnVal,
+                listType: document.getElementById('fListType').value,
+                theme: document.getElementById('fTheme').value.trim(),
+                cover: document.getElementById('fCover').value.trim(),
+                price: document.getElementById('fPrice').value,
+                origin: document.getElementById('fOrigin').value.trim(),
+                sourceType: document.getElementById('fSourceType').value,
+                giver: document.getElementById('fGiver').value.trim(),
+                occasion: document.getElementById('fOccasion').value.trim(),
+                series: document.getElementById('fSeries').value.trim(),
+                volume: document.getElementById('fVolume').value.trim(),
+                chapters: document.getElementById('fChapters').value.trim(),
+                ending: document.getElementById('fEnding').value,
+                rating: Number(document.getElementById('fRating').value) || 0,
+                hasSequel: document.getElementById('fHasSequel').value,
+                playlist: playlistVal,
+                characters: document.getElementById('fCharacters').value.trim(),
+                notes: document.getElementById('fNotes').value.trim(),
+                readingSeconds: existing ? (existing.readingSeconds || 0) : 0
+            };
+            if (playlistVal) savePlaylistBackup((isbnVal || titleVal || data.id).toLowerCase(), playlistVal);
+            if (existing) {
+                const idx = books.findIndex(x => x.id === id);
+                books[idx] = data;
+            } else {
+                books.unshift(data);
+            }
+            saveBooks();
+            closeBookModal();
+            renderBooks();
+            showToast(existing ? 'Livre mis à jour !' : 'Livre ajouté !');
+        }
+
+        function handleScannedCode(decodedText) {
+            const clean = (decodedText || '').trim();
+            if (!clean) return;
+            closeScannerModal();
+            if (scanMode === 'qr') {
+                const plInput = document.getElementById('fPlaylist');
+                if (plInput) {
+                    plInput.value = clean;
+                    plInput.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+                const key = (document.getElementById('fIsbn')?.value || document.getElementById('fTitle')?.value || 'draft').toLowerCase();
+                savePlaylistBackup(key, clean);
+                showToast('Lien playlist scanné et enregistré !');
+                return;
+            }
+            openBookModal();
+            document.getElementById('fIsbn').value = clean;
+            lookupIsbn(clean);
+        }
+
+        async function startLiveCamera() {
+            const statusEl = document.getElementById('scannerStatus');
+            const readerEl = document.getElementById('qrReader');
+            if (typeof Html5Qrcode === 'undefined') {
+                statusEl.textContent = "Erreur : le module de scan n'a pas pu charger. Vérifiez votre connexion ou saisissez l'ISBN manuellement.";
+                return;
+            }
+            statusEl.textContent = 'Activation de la caméra en cours...';
+            readerEl.innerHTML = '<div class="flex items-center justify-center h-[220px] text-slate-300 text-xs">Connexion à la caméra...</div>';
+            const box = scanMode === 'qr' ? { width: 220, height: 220 } : { width: 240, height: 120 };
+            try {
+                if (!html5QrCode) html5QrCode = new Html5Qrcode('qrReader');
+                if (html5QrCode.isScanning) await html5QrCode.stop();
+                await html5QrCode.start(
+                    { facingMode: 'environment' },
+                    { fps: 10, qrbox: box },
+                    handleScannedCode
+                );
+                statusEl.textContent = scanMode === 'qr' ? 'Visez le QR code de la playlist.' : 'Scannez le code-barres ISBN du livre.';
+            } catch (err) {
+                try {
+                    const cams = await Html5Qrcode.getCameras();
+                    if (cams && cams.length > 0) {
+                        await html5QrCode.start(cams[0].id, { fps: 10, qrbox: box }, handleScannedCode);
+                        statusEl.textContent = scanMode === 'qr' ? 'Visez le QR code de la playlist.' : 'Scannez le code-barres ISBN du livre.';
+                        return;
+                    }
+                } catch (e2) {}
+                readerEl.innerHTML = '<div class="flex flex-col items-center justify-center h-[220px] px-4 text-center text-amber-200 text-xs gap-2"><span>Caméra en direct bloquée par le navigateur ou l\'aperçu intégré.</span><span class="text-slate-300 text-[11px]">Utilisez « Prendre une photo », « Choisir dans la galerie » ou la saisie manuelle.</span></div>';
+                statusEl.textContent = "Astuce : ouvrez le lien HTTPS dans Chrome pour un scan vidéo direct.";
+            }
+        }
+
+        async function openScannerModal(mode = 'isbn') {
+            scanMode = mode;
+            const titleEl = document.getElementById('scannerTitle');
+            const manualRow = document.getElementById('manualIsbnRow');
+            if (mode === 'qr') {
+                titleEl.innerHTML = '<i data-lucide="qr-code" class="w-4 h-4 accent-text"></i> Scanner le QR code playlist';
+                manualRow.classList.add('hidden');
+            } else {
+                titleEl.innerHTML = '<i data-lucide="scan-barcode" class="w-4 h-4 accent-text"></i> Scanner un code ISBN';
+                manualRow.classList.remove('hidden');
+            }
+            document.getElementById('scannerModal').classList.remove('hidden');
+            refreshIcons();
+            await startLiveCamera();
+        }
+
+        async function scanBarcodeFromFile(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            document.getElementById('scannerStatus').textContent = 'Analyse de la photo...';
+            try {
+                if (!html5QrCode) html5QrCode = new Html5Qrcode('qrReader');
+                const decodedText = await html5QrCode.scanFile(file, true);
+                event.target.value = '';
+                handleScannedCode(decodedText);
+            } catch (err) {
+                document.getElementById('scannerStatus').textContent = 'Code illisible sur la photo. Réessayez plus près et bien éclairé.';
+            }
+        }
+
+        async function closeScannerModal() {
+            if (html5QrCode && html5QrCode.isScanning) {
+                try { await html5QrCode.stop(); } catch (e) {}
+            }
+            document.getElementById('scannerModal').classList.add('hidden');
+        }
+
+        function handleManualIsbn() {
+            const val = document.getElementById('manualIsbnInput').value.trim();
+            if (!val) return;
+            closeScannerModal();
+            openBookModal();
+            document.getElementById('fIsbn').value = val;
+            lookupIsbn(val);
+        }
+
+        async function lookupIsbn(isbn) {
+            const clean = (isbn || '').replace(/[^0-9X]/gi, '');
+            if (!clean) return;
+            showToast('Recherche des infos du livre...');
+            try {
+                const res = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${clean}&format=json&jscmd=data`);
+                const json = await res.json();
+                const info = json[`ISBN:${clean}`];
+                if (info) {
+                    if (info.title) document.getElementById('fTitle').value = info.title;
+                    if (info.authors && info.authors[0]) document.getElementById('fAuthor').value = info.authors[0].name;
+                    if (info.cover && (info.cover.large || info.cover.medium)) {
+                        document.getElementById('fCover').value = info.cover.large || info.cover.medium;
+                        updateCoverPreview();
+                    }
+                    showToast('Livre trouvé via Open Library !');
+                } else {
+                    showToast('Livre non trouvé automatiquement.');
+                }
+            } catch (e) {
+                showToast('Erreur de recherche ISBN.');
+            }
+        }
+
+        function openStudioModal() {
+            document.getElementById('studioPreview').src = document.getElementById('fCover').value || 'https://placehold.co/200x300/dbeafe/1d4ed8?text=Studio+IA';
+            document.getElementById('studioPrompt').value = `${document.getElementById('fTheme').value || 'aesthetic book cover'} ${document.getElementById('fTitle').value || ''}`.trim();
+            document.getElementById('studioModal').classList.remove('hidden');
+        }
+
+        function applyStudioFilter(f) {
+            studioFilter = f;
+            document.getElementById('studioPreview').style.filter = f;
+        }
+
+        function generateAiCover() {
+            const prompt = encodeURIComponent((document.getElementById('studioPrompt').value || 'aesthetic blue book cover') + ', artistic book cover, no text');
+            const url = `https://image.pollinations.ai/prompt/${prompt}?width=400&height=600&nologo=true&seed=${Math.floor(Math.random()*9999)}`;
+            document.getElementById('studioPreview').src = url;
+            showToast('Génération de la couverture IA...');
+        }
+
+        function applyStudioToBook() {
+            const url = document.getElementById('studioPreview').src;
+            document.getElementById('fCover').value = url;
+            updateCoverPreview();
+            document.getElementById('studioModal').classList.add('hidden');
+            showToast('Couverture appliquée !');
+        }
+
+        function exportCSV() {
+            const headers = ['Liste','Titre','Auteur','Thème','ISBN','Prix','Provenance','Acquisition','Offert par','Occasion','Série','Tome','Note','Temps lecture','Playlist'];
+            const rows = books.map(b => [
+                b.listType, b.title, b.author, b.theme, b.isbn, b.price, b.origin, b.sourceType, b.giver, b.occasion, b.series, b.volume, b.rating, formatReadingSeconds(b.readingSeconds), b.playlist
+            ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+            const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'ma_bibliotheque.csv';
+            a.click();
+        }
+
+        function exportJSON() {
+            const payload = { version: 2, exportedAt: new Date().toISOString(), prefs, books };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'ma_bibliotheque_sauvegarde.json';
+            a.click();
+            showToast('Sauvegarde JSON téléchargée !');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const parsed = JSON.parse(reader.result);
+                    if (Array.isArray(parsed.books)) {
+                        books = parsed.books;
+                        if (parsed.prefs && typeof parsed.prefs === 'object') {
+                            prefs = { ...prefs, ...parsed.prefs };
+                            savePrefs();
+                        }
+                        saveBooks();
+                        renderBooks();
+                        showToast(`Sauvegarde restaurée (${books.length} livres) !`);
+                    } else {
+                        showToast('Fichier JSON non reconnu.');
+                    }
+                } catch (e) {
+                    showToast('Erreur de lecture du fichier JSON.');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function openInstallModal() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt = null;
+            } else {
+                document.getElementById('installModal').classList.remove('hidden');
+            }
+        }
+
+        window.addEventListener('beforeinstallprompt', e => {
+            e.preventDefault();
+            deferredPrompt = e;
+        });
+
+        (function init() {
+            try {
+                const savedPrefs = localStorage.getItem(PREFS_KEY);
+                if (savedPrefs) prefs = { ...prefs, ...JSON.parse(savedPrefs) };
+                const savedChecked = localStorage.getItem(CHECKED_KEY);
+                if (savedChecked) guestChecked = JSON.parse(savedChecked);
+            } catch (e) {}
+
+            if (location.hash.startsWith('#share=')) {
+                try {
+                    const raw = decodeURIComponent(escape(atob(location.hash.slice(7))));
+                    books = JSON.parse(raw);
+                    isGuestMode = true;
+                    document.getElementById('guestBanner')?.classList.remove('hidden');
+                    document.querySelectorAll('.guest-hide').forEach(el => el.classList.add('hidden'));
+                    applyPrefs();
+                    updateStats();
+                    switchTab('share');
+                    return;
+                } catch (e) {}
+            }
+
+            try {
+                const savedBooks = localStorage.getItem(STORAGE_KEY);
+                books = savedBooks ? JSON.parse(savedBooks) : sampleBooks;
+            } catch (e) {
+                books = sampleBooks;
+            }
+
+            applyPrefs();
+            updateStats();
+            updateThemeFilterOptions();
+            switchTab('owned');
+        })();
+    </script>
+</body>
+</html>
